@@ -1,0 +1,41 @@
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Navbar } from './components/Navbar';
+import { HomePage } from './pages/HomePage';
+import { WorkDetailPage } from './pages/WorkDetailPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { UploadPage } from './pages/UploadPage';
+import { ProfileSettingsPage } from './pages/ProfileSettingsPage';
+
+export default function App() {
+  return (
+    <Router>
+      <div className="min-h-screen bg-slate-50 font-sans text-slate-900 selection:bg-indigo-100 selection:text-indigo-900">
+        <Navbar />
+        <main>
+          <Routes>
+            <Route path="/" element={<HomePage />} />
+            <Route path="/category/:categorySlug" element={<HomePage />} />
+            <Route path="/work/:id" element={<WorkDetailPage />} />
+            <Route path="/profile/:username" element={<ProfilePage />} />
+            <Route path="/upload" element={<UploadPage />} />
+            <Route path="/settings/profile" element={<ProfileSettingsPage />} />
+          </Routes>
+        </main>
+        
+        <footer className="border-t border-slate-200 bg-white py-12">
+          <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+            <div className="flex items-center justify-center gap-2 mb-4">
+              <div className="flex h-6 w-6 items-center justify-center rounded bg-slate-900 text-white text-xs font-bold">
+                K
+              </div>
+              <span className="text-lg font-bold tracking-tight text-slate-900">Kreativ</span>
+            </div>
+            <p className="text-sm text-slate-500">
+              © 2026 Kreativ. The professional gallery for the modern creator.
+            </p>
+          </div>
+        </footer>
+      </div>
+    </Router>
+  );
+}

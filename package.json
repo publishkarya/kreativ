@@ -1,0 +1,202 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
+import { User, Mail, Globe, Linkedin, Camera, Save, ArrowLeft, CheckCircle2 } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useUser } from '../hooks/useApi';
+
+export function ProfileSettingsPage() {
+  const navigate = useNavigate();
+  const { user, loading } = useUser('johndoe'); // Hardcoded for demo
+  const [displayName, setDisplayName] = useState('');
+  const [bio, setBio] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
+  const [linkedinUrl, setLinkedinUrl] = useState('');
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [success, setSuccess] = useState(false);
+
+  useEffect(() => {
+    if (user) {
+      setDisplayName(user.display_name || '');
+      setBio(user.bio || '');
+      setAvatarUrl(user.avatar_url || '');
+      setLinkedinUrl(user.linkedin_url || '');
+      setWebsiteUrl(user.website_url || '');
+    }
+  }, [user]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setSuccess(false);
+
+    try {
+      const formData = new FormData();
+      formData.append('display_name', displayName);
+      formData.append('bio', bio);
+      formData.append('linkedin_url', linkedinUrl);
+      formData.append('website_url', websiteUrl);
+      
+      if (avatarFile) {
+        formData.append('avatar', avatarFile);
+      } else {
+        formData.append('avatar_url', avatarUrl);
+      }
+
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: 'PUT',
+        body: formData,
+      });
+
+      if (res.ok) {
+        setSuccess(true);
+        const updatedUser = await res.json();
+        if (updatedUser.avatar_url) setAvatarUrl(updatedUser.avatar_url);
+        setTimeout(() => setSuccess(false), 3000);
+      } else {
+        alert('Failed to update profile');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Error updating profile');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (loading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-12">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <Link to={`/profile/johndoe`} className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 hover:text-indigo-600">
+          <ArrowLeft className="h-4 w-4" />
+          Back to Profile
+        </Link>
+
+        <div className="mb-12">
+          <h1 className="text-3xl font-bold text-slate-900">Profile Settings</h1>
+          <p className="mt-2 text-slate-600">Update your professional information for the world to see.</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-8">
+          <div className="rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
+            <div className="grid gap-6">
+              <div className="flex items-center gap-6 mb-4">
+                <label className="relative group cursor-pointer">
+                  <img 
+                    src={avatarFile ? URL.createObjectURL(avatarFile) : (avatarUrl || 'https://picsum.photos/seed/user/200')} 
+                    className="h-24 w-24 rounded-full border-4 border-slate-50 object-cover shadow-sm"
+                    referrerPolicy="no-referrer"
+                  />
+                  <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Camera className="h-6 w-6 text-white" />
+                  </div>
+                  <input 
+                    type="file" 
+                    className="hidden" 
+                    accept="image/*"
+                    onChange={(e) => setAvatarFile(e.target.files?.[0] || null)}
+                  />
+                </label>
+                <div>
+                  <h3 className="text-lg font-bold text-slate-900">Profile Picture</h3>
+                  <p className="text-sm text-slate-500">Click the circle to upload from your device.</p>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">Avatar URL (Optional if uploading)</label>
+                <input
+                  type="url"
+                  value={avatarUrl}
+                  onChange={(e) => setAvatarUrl(e.target.value)}
+                  placeholder="https://example.com/avatar.jpg"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">Display Name</label>
+                <input
+                  required
+                  type="text"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="Your professional name"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-bold text-slate-700 mb-2">Bio</label>
+                <textarea
+                  rows={4}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Tell the world about your creative journey..."
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-2xl bg-white p-8 shadow-sm border border-slate-200">
+            <h3 className="text-lg font-bold text-slate-900 mb-6">Online Presence</h3>
+            <div className="grid gap-6">
+              <div>
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                  <Linkedin className="h-4 w-4 text-blue-600" />
+                  LinkedIn Profile
+                </label>
+                <input
+                  type="url"
+                  value={linkedinUrl}
+                  onChange={(e) => setLinkedinUrl(e.target.value)}
+                  placeholder="https://linkedin.com/in/username"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-700 mb-2">
+                  <Globe className="h-4 w-4 text-emerald-600" />
+                  Personal Website
+                </label>
+                <input
+                  type="url"
+                  value={websiteUrl}
+                  onChange={(e) => setWebsiteUrl(e.target.value)}
+                  placeholder="https://yourwebsite.com"
+                  className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between">
+            {success && (
+              <motion.div 
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                className="flex items-center gap-2 text-emerald-600 font-medium"
+              >
+                <CheckCircle2 className="h-5 w-5" />
+                Profile updated successfully!
+              </motion.div>
+            )}
+            <button
+              disabled={isSubmitting}
+              type="submit"
+              className="ml-auto flex items-center gap-2 rounded-xl bg-slate-900 px-8 py-4 font-bold text-white hover:bg-slate-800 transition-all hover:scale-105 disabled:opacity-50"
+            >
+              <Save className="h-5 w-5" />
+              {isSubmitting ? 'Saving...' : 'Save Changes'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}

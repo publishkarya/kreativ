@@ -1,0 +1,272 @@
+import { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
+import { Upload, FileText, Image as ImageIcon, Video, Palette, CheckCircle2, User as UserIcon, ArrowRight } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { cn } from '../lib/utils';
+import { useUser } from '../hooks/useApi';
+
+const formats = [
+  { id: 'writing', name: 'Writing', icon: FileText, description: 'Articles, essays, or stories (Markdown, PDF, DOC).' },
+  { id: 'image', name: 'Design/Photo', icon: ImageIcon, description: 'High-quality visual portfolios.' },
+  { id: 'video', name: 'Video', icon: Video, description: 'Cinematic or motion projects.' },
+];
+
+export function UploadPage() {
+  const navigate = useNavigate();
+  const { user, loading: userLoading } = useUser('johndoe'); // Hardcoded for demo
+  const [step, setStep] = useState(1);
+  const [format, setFormat] = useState('');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [content, setContent] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
+
+  const isProfileComplete = user && user.display_name && user.bio;
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setError('');
+    
+    try {
+      const formData = new FormData();
+      formData.append('user_id', 'demo-user');
+      formData.append('title', title);
+      formData.append('description', description);
+      formData.append('format', format);
+      formData.append('category_id', format === 'writing' ? '1' : format === 'image' ? '2' : '3');
+      formData.append('tags', 'new,portfolio');
+      
+      if (file) {
+        formData.append('file', file);
+      } else {
+        formData.append('content', content);
+      }
+
+      const res = await fetch('/api/works', {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!res.ok) throw new Error('Failed to publish');
+      
+      setStep(3);
+    } catch (err: any) {
+      setError(err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  if (userLoading) return <div className="flex h-screen items-center justify-center">Loading...</div>;
+
+  if (!isProfileComplete) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-12">
+        <div className="mx-auto max-w-xl px-4 sm:px-6 lg:px-8">
+          <div className="rounded-3xl bg-white p-12 border border-slate-200 shadow-xl text-center">
+            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-indigo-100 text-indigo-600">
+              <UserIcon className="h-10 w-10" />
+            </div>
+            <h2 className="text-2xl font-bold text-slate-900">Complete Your Profile</h2>
+            <p className="mt-4 text-slate-600">
+              To maintain a professional community, we require all creators to complete their profile (Display Name and Bio) before publishing their first work.
+            </p>
+            <div className="mt-10">
+              <Link
+                to="/settings/profile"
+                className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-bold text-white hover:bg-indigo-700 transition-all hover:scale-105"
+              >
+                Go to Profile Settings
+                <ArrowRight className="h-5 w-5" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 py-12">
+      <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+        <div className="mb-12 text-center">
+          <h1 className="text-3xl font-bold text-slate-900">Publish Your Work</h1>
+          <p className="mt-2 text-slate-600">Share your professional portfolio with the world.</p>
+        </div>
+
+        {/* Progress Bar */}
+        <div className="mb-12 flex items-center justify-center gap-4">
+          {[1, 2, 3].map((s) => (
+            <div key={s} className="flex items-center gap-2">
+              <div className={cn(
+                "flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold transition-colors",
+                step >= s ? "bg-indigo-600 text-white" : "bg-slate-200 text-slate-500"
+              )}>
+                {s}
+              </div>
+              {s < 3 && <div className={cn("h-0.5 w-12 rounded", step > s ? "bg-indigo-600" : "bg-slate-200")} />}
+            </div>
+          ))}
+        </div>
+
+        <div className="rounded-3xl bg-white p-8 border border-slate-200 shadow-xl shadow-slate-200/50">
+          {step === 1 && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              <h2 className="mb-6 text-xl font-bold text-slate-900">Select Format</h2>
+              <div className="grid gap-4">
+                {formats.map((f) => (
+                  <button
+                    key={f.id}
+                    onClick={() => { setFormat(f.id); setStep(2); }}
+                    className={cn(
+                      "flex items-center gap-6 rounded-2xl border-2 p-6 text-left transition-all hover:border-indigo-600 hover:bg-indigo-50/50",
+                      format === f.id ? "border-indigo-600 bg-indigo-50" : "border-slate-100"
+                    )}
+                  >
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
+                      <f.icon className="h-6 w-6" />
+                    </div>
+                    <div>
+                      <h3 className="font-bold text-slate-900">{f.name}</h3>
+                      <p className="text-sm text-slate-500">{f.description}</p>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          )}
+
+          {step === 2 && (
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+              <h2 className="mb-6 text-xl font-bold text-slate-900">Work Details</h2>
+              <form onSubmit={handleSubmit} className="space-y-6">
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">Title</label>
+                  <input
+                    required
+                    type="text"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="e.g. The Art of Visual Storytelling"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">Short Description</label>
+                  <textarea
+                    required
+                    rows={3}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder="A brief overview of your project..."
+                    className="w-full rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-bold text-slate-700 mb-2">
+                    {format === 'writing' ? 'Content' : 'Media'}
+                  </label>
+                  
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-center w-full">
+                      <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-slate-200 border-dashed rounded-xl cursor-pointer bg-slate-50 hover:bg-slate-100 transition-colors">
+                        <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                          <Upload className="w-8 h-8 mb-3 text-slate-400" />
+                          <p className="mb-2 text-sm text-slate-500">
+                            <span className="font-semibold">Click to upload</span> or drag and drop
+                          </p>
+                          <p className="text-xs text-slate-400">
+                            {format === 'writing' ? 'PDF, DOC, TXT (MAX. 500MB)' : 'JPG, PNG, MP4 (MAX. 1GB)'}
+                          </p>
+                        </div>
+                        <input 
+                          type="file" 
+                          className="hidden" 
+                          onChange={(e) => setFile(e.target.files?.[0] || null)}
+                        />
+                      </label>
+                    </div>
+
+                    {file && (
+                      <div className="flex items-center gap-2 text-sm text-indigo-600 font-medium">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Selected: {file.name}
+                      </div>
+                    )}
+
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <span className="w-full border-t border-slate-200" />
+                      </div>
+                      <div className="relative flex justify-center text-xs uppercase">
+                        <span className="bg-white px-2 text-slate-500">Or use text/links</span>
+                      </div>
+                    </div>
+
+                    <textarea
+                      rows={4}
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      placeholder={format === 'writing' ? '# Your story starts here...' : 'Paste links or JSON array...'}
+                      className="w-full font-mono text-sm rounded-xl border border-slate-200 px-4 py-3 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    />
+                  </div>
+                </div>
+                
+                {error && <p className="text-sm font-medium text-red-500">{error}</p>}
+
+                <div className="flex gap-4 pt-4">
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="flex-1 rounded-xl border border-slate-200 py-3 font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+                  >
+                    Back
+                  </button>
+                  <button
+                    disabled={isSubmitting}
+                    type="submit"
+                    className="flex-[2] rounded-xl bg-indigo-600 py-3 font-bold text-white hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                  >
+                    {isSubmitting ? 'Publishing...' : 'Publish Work'}
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          )}
+
+          {step === 3 && (
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }} 
+              animate={{ scale: 1, opacity: 1 }}
+              className="py-12 text-center"
+            >
+              <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+                <CheckCircle2 className="h-10 w-10" />
+              </div>
+              <h2 className="text-2xl font-bold text-slate-900">Published Successfully!</h2>
+              <p className="mt-2 text-slate-600">Your work is now live and visible on your profile.</p>
+              <div className="mt-10 flex flex-col gap-3">
+                <button
+                  onClick={() => navigate('/')}
+                  className="rounded-xl bg-slate-900 py-3 font-bold text-white hover:bg-slate-800 transition-colors"
+                >
+                  Go to Feed
+                </button>
+                <button
+                  onClick={() => { setStep(1); setTitle(''); setDescription(''); setContent(''); }}
+                  className="rounded-xl border border-slate-200 py-3 font-bold text-slate-600 hover:bg-slate-50 transition-colors"
+                >
+                  Publish Another
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
